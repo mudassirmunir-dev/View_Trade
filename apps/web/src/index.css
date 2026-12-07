@@ -1,0 +1,233 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+.theme-dark {
+  --vt-bg: #000000;
+  --vt-panel: rgba(14, 14, 20, 0.22);
+  --vt-panel-solid: #090909;
+  --vt-elevated: rgba(32, 34, 46, 0.34);
+  --vt-border: rgba(255, 255, 255, 0.14);
+  --vt-specular: rgba(255, 255, 255, 0.24);
+  --vt-text: #f3f4f6;
+  --vt-muted: #9ca3af;
+  --vt-up: #26a69a;
+  --vt-down: #ef5350;
+  --vt-accent: #2962ff;
+  --vt-grid: #111111;
+  --vt-crosshair: #404040;
+}
+
+.theme-light {
+  --vt-bg: #ffffff;
+  --vt-panel: rgba(255, 255, 255, 0.22);
+  --vt-panel-solid: #f8fafc;
+  --vt-elevated: rgba(241, 245, 249, 0.34);
+  --vt-border: rgba(15, 23, 42, 0.13);
+  --vt-specular: rgba(255, 255, 255, 0.9);
+  --vt-text: #0f172a;
+  --vt-muted: #64748b;
+  --vt-up: #26a69a;
+  --vt-down: #ef5350;
+  --vt-accent: #2962ff;
+  --vt-grid: #f1f5f9;
+  --vt-crosshair: #94a3b8;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--vt-bg);
+  color: var(--vt-text);
+}
+
+/* Transparent Liquid Glass surfaces */
+.vt-glass {
+  background: var(--vt-panel);
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  box-shadow:
+    inset 0 1px 0 var(--vt-specular),
+    0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.vt-glass-floating {
+  background: var(--vt-panel);
+  backdrop-filter: blur(22px) saturate(200%);
+  -webkit-backdrop-filter: blur(22px) saturate(200%);
+  border: 1px solid var(--vt-border);
+  box-shadow:
+    inset 0 1px 0 var(--vt-specular),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 32px rgba(0, 0, 0, 0.22);
+}
+
+.no-glass .vt-glass,
+.no-glass .vt-glass-floating {
+  background: var(--vt-panel-solid);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Minimal dark scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--vt-border);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes vtLogoEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(8px);
+    filter: blur(10px) drop-shadow(0 0 0 rgba(255, 255, 255, 0));
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.015) translateY(0);
+    filter: blur(0px) drop-shadow(0 0 28px rgba(255, 255, 255, 0.24));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0px) drop-shadow(0 0 18px rgba(255, 255, 255, 0.16));
+  }
+}
+
+@keyframes vtMaskSheen {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(180%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes vtOrbitSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes vtWaveOrbitA {
+  0% {
+    transform: translate(calc(var(--vt-rx, 38px) * -1), 0px) scale(0.82);
+    opacity: 0.9;
+  }
+  25% {
+    transform: translate(0px, calc(var(--vt-ry, 14px) * -1)) scale(1.18);
+    opacity: 1;
+  }
+  50% {
+    transform: translate(var(--vt-rx, 38px), 0px) scale(0.82);
+    opacity: 0.9;
+  }
+  75% {
+    transform: translate(0px, var(--vt-ry, 14px)) scale(0.36);
+    opacity: 0.24;
+  }
+  100% {
+    transform: translate(calc(var(--vt-rx, 38px) * -1), 0px) scale(0.82);
+    opacity: 0.9;
+  }
+}
+
+@keyframes vtWaveOrbitB {
+  0% {
+    transform: translate(var(--vt-rx, 38px), 0px) scale(0.82);
+    opacity: 0.9;
+  }
+  25% {
+    transform: translate(0px, var(--vt-ry, 14px)) scale(1.18);
+    opacity: 1;
+  }
+  50% {
+    transform: translate(calc(var(--vt-rx, 38px) * -1), 0px) scale(0.82);
+    opacity: 0.9;
+  }
+  75% {
+    transform: translate(0px, calc(var(--vt-ry, 14px) * -1)) scale(0.36);
+    opacity: 0.24;
+  }
+  100% {
+    transform: translate(var(--vt-rx, 38px), 0px) scale(0.82);
+    opacity: 0.9;
+  }
+}
+
+.vt-wave-dot-a {
+  animation: vtWaveOrbitA 1.8s linear infinite;
+}
+
+.vt-wave-dot-b {
+  animation: vtWaveOrbitB 1.8s linear infinite;
+}
+
+@keyframes vtPulseGlow {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.08);
+  }
+}
+
+.vt-anim-logo {
+  animation: vtLogoEnter 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vt-anim-sheen {
+  animation: vtMaskSheen 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.22s forwards;
+}
+
+.vt-anim-spinner {
+  animation: vtOrbitSpin 0.85s linear infinite;
+}
+
+.vt-anim-glow {
+  animation: vtPulseGlow 2.2s ease-in-out infinite;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--vt-accent);
+  outline-offset: 1px;
+}
