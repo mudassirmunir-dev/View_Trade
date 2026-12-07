@@ -4,7 +4,10 @@ import {
   Bell,
   Bookmark,
   CalendarDays,
+  Camera,
   ChevronDown,
+  Copy,
+  Download,
   History,
   List,
   Newspaper,
@@ -64,15 +67,18 @@ export const TopBar: React.FC = () => {
   const setRightPanelTab = useTerminalStore((s) => s.setRightPanelTab);
   const startReplay = useTerminalStore((s) => s.startReplay);
   const exitReplay = useTerminalStore((s) => s.exitReplay);
+  const captureChartSnapshot = useTerminalStore((s) => s.captureChartSnapshot);
 
   const [showTfMenu, setShowTfMenu] = useState(false);
   const [showChartTypeMenu, setShowChartTypeMenu] = useState(false);
+  const [showSnapMenu, setShowSnapMenu] = useState(false);
 
   const tfMenuRef = useRef<HTMLDivElement | null>(null);
   const chartTypeMenuRef = useRef<HTMLDivElement | null>(null);
+  const snapMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!showTfMenu && !showChartTypeMenu) return;
+    if (!showTfMenu && !showChartTypeMenu && !showSnapMenu) return;
     const onDown = (e: MouseEvent) => {
       const target = e.target as Node;
       if (showTfMenu && !tfMenuRef.current?.contains(target)) {
@@ -81,11 +87,15 @@ export const TopBar: React.FC = () => {
       if (showChartTypeMenu && !chartTypeMenuRef.current?.contains(target)) {
         setShowChartTypeMenu(false);
       }
+      if (showSnapMenu && !snapMenuRef.current?.contains(target)) {
+        setShowSnapMenu(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setShowTfMenu(false);
         setShowChartTypeMenu(false);
+        setShowSnapMenu(false);
       }
     };
     window.addEventListener('mousedown', onDown);
@@ -94,7 +104,7 @@ export const TopBar: React.FC = () => {
       window.removeEventListener('mousedown', onDown);
       window.removeEventListener('keydown', onKey);
     };
-  }, [showTfMenu, showChartTypeMenu]);
+  }, [showTfMenu, showChartTypeMenu, showSnapMenu]);
 
   const ticker = tickers[symbol];
   const lastCandle = candles[candles.length - 1];
@@ -439,6 +449,57 @@ export const TopBar: React.FC = () => {
         >
           <Newspaper className="w-3.5 h-3.5 shrink-0" />
         </button>
+
+        {/* Copy / Download Chart Snapshot */}
+        <div ref={snapMenuRef} className="relative flex items-center shrink-0">
+          <div className="flex items-center h-7 rounded-lg bg-[var(--vt-elevated)] border border-[var(--vt-border)] hover:border-vt-accent overflow-hidden">
+            <button
+              type="button"
+              onClick={() => void captureChartSnapshot('copy')}
+              className="flex items-center justify-center w-7 h-full text-[var(--vt-text)] hover:text-vt-accent transition-colors"
+              title="Copy Chart Image to Clipboard"
+              aria-label="Copy Chart Image"
+            >
+              <Camera className="w-3.5 h-3.5 shrink-0" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSnapMenu((v) => !v)}
+              className="flex items-center justify-center w-4 h-full border-l border-[var(--vt-border)] text-[var(--vt-muted)] hover:text-[var(--vt-text)] transition-colors"
+              title="Snapshot Options"
+              aria-label="Snapshot Options"
+            >
+              <ChevronDown className="w-2.5 h-2.5 shrink-0" />
+            </button>
+          </div>
+
+          {showSnapMenu && (
+            <div className="absolute right-0 top-9 w-48 rounded-xl vt-glass-floating p-1.5 flex flex-col gap-0.5 text-xs z-50">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSnapMenu(false);
+                  void captureChartSnapshot('copy');
+                }}
+                className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--vt-elevated)] flex items-center gap-2 text-[var(--vt-text)]"
+              >
+                <Copy className="w-3.5 h-3.5 text-vt-accent shrink-0" />
+                <span>Copy Chart Image</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSnapMenu(false);
+                  void captureChartSnapshot('download');
+                }}
+                className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--vt-elevated)] flex items-center gap-2 text-[var(--vt-text)]"
+              >
+                <Download className="w-3.5 h-3.5 text-[var(--vt-muted)] shrink-0" />
+                <span>Download PNG</span>
+              </button>
+            </div>
+          )}
+        </div>
 
         <button
           type="button"

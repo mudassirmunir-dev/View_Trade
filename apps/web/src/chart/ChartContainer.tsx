@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
+  Camera,
   Copy,
+  Download,
   Magnet,
   Minus,
   Plus,
@@ -29,6 +31,7 @@ import {
 } from 'lightweight-charts';
 import {
   formatCountdown,
+  formatDateTimeInZone,
   getCandleCloseRemainingSeconds,
   type Alert,
   type Candle,
@@ -527,6 +530,135 @@ export const ChartContainer: React.FC = () => {
     resetChartView();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoScaleRequestNonce]);
+
+  const captureChartImage = async (mode: 'copy' | 'download') => {
+    const chart = chartRef.current;
+    if (!chart) {
+      throw new Error('Chart is not initialized.');
+    }
+
+    const shotCanvas = chart.takeScreenshot(true, false);
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = shotCanvas.width;
+    outCanvas.height = shotCanvas.height;
+    const ctx = outCanvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Canvas 2D context unavailable.');
+    }
+
+    const store = useTerminalStore.getState();
+    const isLight = store.settings.theme === 'light';
+    const bgColor = isLight ? '#ffffff' : '#000000';
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+    ctx.drawImage(shotCanvas, 0, 0);
+
+    // Stamp clean View Trade snapshot header badge
+    const cssWidth = containerRef.current?.clientWidth || outCanvas.width;
+    const dpr = Math.max(1, Math.min(3, outCanvas.width / Math.max(1, cssWidth)));
+    const activeSym = store.symbol;
+    const activeTf = store.tf;
+    const latestBar = store.candles[store.candles.length - 1];
+    const tickerPrice = store.tickers[activeSym]?.lastPrice ?? latestBar?.close;
+    const priceLabel =
+      tickerPrice !== undefined && Number.isFinite(tickerPrice) ? formatPrice(tickerPrice) : '';
+    const timeLabel = formatDateTimeInZone(
+      Math.floor(Date.now() / 1000),
+      store.settings.timezone,
+      store.settings.timeFormat !== '24h',
+    );
+
+    const badgeText = [
+      'VIEW TRADE',
+      activeSym,
+      activeTf,
+      priceLabel,
+      timeLabel,
+    ]
+      .filter(Boolean)
+      .join('  •  ');
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.font = '600 11px Inter, system-ui, -apple-system, sans-serif';
+    const textWidth = ctx.measureText(badgeText).width;
+    const padX = 10;
+    const pillW = textWidth + padX * 2;
+    const pillH = 24;
+    const pillX = 12;
+    const pillY = 12;
+
+    ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.90)' : 'rgba(13, 18, 28, 0.84)';
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, pillH, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = isLight ? '#0f172a' : '#f8fafc';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeText, pillX + padX, pillY + pillH / 2 + 0.5);
+    ctx.restore();
+
+    const pngBlob = await new Promise<Blob>((resolve, reject) => {
+      outCanvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('Failed to encode chart PNG.'));
+      }, 'image/png');
+    });
+
+    const triggerDownload = () => {
+      const url = URL.createObjectURL(pngBlob);
+      const link = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      link.href = url;
+      link.download = `view-trade-${activeSym}-${activeTf}-${stamp}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    };
+
+    if (mode === 'copy') {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+          store.pushToast({
+            title: 'Chart Image Copied',
+            message: `${activeSym} (${activeTf}) copied to clipboard — paste with Ctrl+V to share.`,
+            variant: 'info',
+          });
+          return;
+        } catch {
+          // Fallback to download when browser clipboard write is restricted
+        }
+      }
+      triggerDownload();
+      store.pushToast({
+        title: 'Chart Image Saved',
+        message: 'Clipboard permission unavailable; downloaded PNG instead.',
+        variant: 'info',
+      });
+      return;
+    }
+
+    triggerDownload();
+    store.pushToast({
+      title: 'Chart Image Downloaded',
+      message: `Saved ${activeSym} (${activeTf}) chart PNG.`,
+      variant: 'info',
+    });
+  };
+
+  useEffect(() => {
+    const store = useTerminalStore.getState();
+    store.registerSnapshotHandler(captureChartImage);
+    return () => {
+      useTerminalStore.getState().registerSnapshotHandler(null);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Close chart menus on Escape or outside click
   useEffect(() => {
@@ -1236,6 +1368,33 @@ export const ChartContainer: React.FC = () => {
               Reset Chart View
             </span>
             <span className="text-[10px] font-mono text-[var(--vt-muted)]">Auto</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setContextMenu(null);
+              void useTerminalStore.getState().captureChartSnapshot('copy');
+            }}
+            className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--vt-elevated)] flex items-center justify-between text-[var(--vt-text)]"
+          >
+            <span className="flex items-center gap-2">
+              <Camera className="w-3.5 h-3.5 text-vt-accent" />
+              Copy Chart Image
+            </span>
+            <span className="text-[10px] font-mono text-[var(--vt-muted)]">PNG</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setContextMenu(null);
+              void useTerminalStore.getState().captureChartSnapshot('download');
+            }}
+            className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-[var(--vt-elevated)] flex items-center gap-2 text-[var(--vt-text)]"
+          >
+            <Download className="w-3.5 h-3.5 text-[var(--vt-muted)]" />
+            <span>Save Chart Image</span>
           </button>
 
           {contextMenu.price !== null && (

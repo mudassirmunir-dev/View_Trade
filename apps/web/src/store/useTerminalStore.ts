@@ -97,6 +97,10 @@ function persistLocalSettings(settings: Settings): void {
   }
 }
 
+export type SnapshotMode = 'copy' | 'download';
+type SnapshotHandler = (mode: SnapshotMode) => Promise<void>;
+let chartSnapshotHandler: SnapshotHandler | null = null;
+
 interface TerminalState {
   symbol: string;
   tf: Timeframe;
@@ -164,6 +168,8 @@ interface TerminalState {
   loadOlderHistory: () => Promise<void>;
   updateSettings: (updater: Partial<Settings> | ((prev: Settings) => Settings)) => void;
   triggerAutoScale: () => void;
+  registerSnapshotHandler: (handler: SnapshotHandler | null) => void;
+  captureChartSnapshot: (mode?: SnapshotMode) => Promise<void>;
 
   // News & Calendar
   setRightPanelTab: (tab: RightPanelTab) => void;
@@ -583,6 +589,30 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
 
   triggerAutoScale: () => {
     set((s) => ({ autoScaleRequestNonce: s.autoScaleRequestNonce + 1 }));
+  },
+
+  registerSnapshotHandler: (handler) => {
+    chartSnapshotHandler = handler;
+  },
+
+  captureChartSnapshot: async (mode = 'copy') => {
+    if (!chartSnapshotHandler) {
+      get().pushToast({
+        title: 'Chart Not Ready',
+        message: 'Wait for the chart canvas to finish loading before taking a snapshot.',
+        variant: 'info',
+      });
+      return;
+    }
+    try {
+      await chartSnapshotHandler(mode);
+    } catch (err) {
+      get().pushToast({
+        title: 'Snapshot Failed',
+        message: err instanceof Error ? err.message : 'Unable to capture chart image.',
+        variant: 'info',
+      });
+    }
   },
 
   // News & Calendar
